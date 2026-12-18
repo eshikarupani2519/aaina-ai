@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# ML dataset
+ml/dataset/
+ml/notebooks/*.ipynb_checkpoints/
+
+# Generated model files
+ml/models/*.joblib
+
+# feature files
+ml/features
+
+# React
+frontend/node_modules/
+frontend/dist/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+.env
