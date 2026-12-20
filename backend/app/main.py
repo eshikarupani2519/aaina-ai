@@ -7,6 +7,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes.prediction import router as prediction_router
 from app.core.config import APP_NAME, APP_VERSION
 
+from app.api.routes.auth import router as auth_router
+
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,6 +28,8 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+
+
 # Allow React frontend to communicate with backend
 app.add_middleware(
     CORSMiddleware,
@@ -34,6 +39,11 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+app.include_router(
+    auth_router,
+    prefix="/api/auth",
+    tags=["Authentication"]
+)
 
 app.include_router(
     prediction_router,

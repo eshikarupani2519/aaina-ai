@@ -13,7 +13,7 @@ from sklearn.metrics import (
     classification_report
 )
 
-# Load HOG features
+# 1. Load HOG features
 data = np.load("features/fer2013_hog.npz")
 
 X_train = data["X_train"]
@@ -22,96 +22,63 @@ y_train = data["y_train"]
 X_val = data["X_val"]
 y_val = data["y_val"]
 
-print("Training data:", X_train.shape)
-print("Validation data:", X_val.shape)
+print("Original training data:", X_train.shape)
 
-# Hyperparameter combinations
-C_VALUES = [ 10, 100]
-GAMMA_VALUES = ["scale", 0.0001, 0.001, 0.01]
+# 2. Select only 15,000 samples
+np.random.seed(42)
 
-best_model = None
-best_score = -1
-best_params = None
+selected_indices = np.random.choice(
+    len(X_train),
+    size=15000,
+    replace=False
+)
 
-results = []
+# X_train = X_train[selected_indices]
+# y_train = y_train[selected_indices]
 
-print("\nStarting RBF SVM training on FULL dataset...")
+print("Selected training data:", X_train.shape)
 
-for c in C_VALUES:
-    for gamma in GAMMA_VALUES:
+# 3. Create ONE RBF SVM model
+model = Pipeline([
+    ("scaler", StandardScaler()),
+    ("svm", SVC(
+        kernel="rbf",
+        C=10,
+        gamma="scale",
+        class_weight="balanced",
+        probability=True,
+        cache_size=512,
+        random_state=42
+    ))
+])
 
-        print(f"\nTraining RBF SVM: C={c}, gamma={gamma}")
+# 4. Train model
+print("\nTraining RBF SVM on 15,000 samples...")
 
-        model = Pipeline([
-            ("scaler", StandardScaler()),
-            ("svm", SVC(
-                kernel="rbf",
-                C=c,
-                gamma=gamma,
-                class_weight="balanced",
-                cache_size=512
-            ))
-        ])
+start = time.time()
 
-        start = time.time()
+model.fit(X_train, y_train)
 
-        model.fit(X_train, y_train)
+training_time = time.time() - start
 
-        training_time = time.time() - start
+print("Training completed!")
+print("Training time:", round(training_time, 2), "seconds")
 
-        # Validation
-        predictions = model.predict(X_val)
+# 5. Validate model
+predictions = model.predict(X_val)
 
-        accuracy = accuracy_score(y_val, predictions)
+accuracy = accuracy_score(y_val, predictions)
 
-        macro_f1 = f1_score(
-            y_val,
-            predictions,
-            average="macro"
-        )
+macro_f1 = f1_score(
+    y_val,
+    predictions,
+    average="macro"
+)
 
-        print(f"Accuracy: {accuracy:.4f}")
-        print(f"Macro F1: {macro_f1:.4f}")
-        print(f"Training time: {training_time:.2f} seconds")
+print("\nValidation Accuracy:", round(accuracy * 100, 2), "%")
+print("Validation Macro F1:", round(macro_f1, 4))
 
-        results.append({
-            "C": c,
-            "Gamma": gamma,
-            "Accuracy": accuracy,
-            "Macro F1": macro_f1,
-            "Training Time": training_time
-        })
-
-        # Select best model using macro F1
-        if macro_f1 > best_score:
-
-            best_score = macro_f1
-            best_model = model
-
-            best_params = {
-                "C": c,
-                "gamma": gamma
-            }
-
-        else:
-            # Release the model if it is not the best
-            del model
-
-# Display all results
-print("\n========== ALL MODEL RESULTS ==========")
-
-for result in results:
-    print(result)
-
-# Best model
-print("\n========== BEST RBF MODEL ==========")
-
-print("Best parameters:", best_params)
-print("Best validation macro F1:", best_score)
-
-# Detailed validation report
-predictions = best_model.predict(X_val)
-
+# 6. Classification report
 print("\nClassification Report:")
 
 print(classification_report(
@@ -124,13 +91,13 @@ print(classification_report(
     zero_division=0
 ))
 
-# Save best model
+# 7. Save model
 os.makedirs("models", exist_ok=True)
 
 joblib.dump(
-    best_model,
+    model,
     "models/fer2013_rbf_svm.joblib",
     compress=3
 )
 
-print("\nRBF model saved successfully!")
+print("\nModel saved successfully!")
