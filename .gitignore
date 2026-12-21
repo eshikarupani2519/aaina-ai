@@ -26,3 +26,9 @@ frontend/dist/
 Thumbs.db
 
 .env
+
+venv/
+.venv/
+__pycache__/
+backend/.env
+.env
